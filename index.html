@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>오늘 뭐 먹지? | 점심 메뉴 랜덤 추천</title>
+    <style>
+        /* 기본 스타일 리셋 및 폰트 설정 */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+        }
+
+        body {
+            background-color: #f8f9fa;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        /* 반응형 컨테이너 */
+        .container {
+            background: #ffffff;
+            border-radius: 24px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            padding: 40px 20px;
+            text-align: center;
+            width: 100%;
+            max-width: 480px; /* 모바일~웹 모두 최적화된 너비 */
+            transition: transform 0.3s ease;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            color: #ff6b6b;
+            margin-bottom: 8px;
+            font-weight: 800;
+        }
+
+        .subtitle {
+            font-size: 0.95rem;
+            color: #868e96;
+            margin-bottom: 40px;
+        }
+
+        /* 메뉴 표시 영역 */
+        .menu-display-box {
+            background-color: #f1f3f5;
+            border-radius: 16px;
+            height: 140px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 30px;
+            position: relative;
+            overflow: hidden;
+            border: 2px dashed #dee2e6;
+        }
+
+        .menu-text {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #212529;
+            transition: all 0.1s ease;
+        }
+
+        .menu-text.rolling {
+            opacity: 0.6;
+            transform: scale(0.95);
+            color: #adb5bd;
+        }
+
+        .menu-text.picked {
+            font-size: 2.4rem;
+            color: #ff6b6b;
+            animation: pop 0.3s ease-out forwards;
+        }
+
+        /* 추천 버튼 */
+        .pick-btn {
+            background: linear-gradient(135deg, #ff6b6b, #ff8787);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            padding: 16px 40px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            cursor: pointer;
+            width: 100%;
+            box-shadow: 0 4px 15px rgba(255, 107, 107, 0.3);
+            transition: all 0.2s ease;
+            outline: none;
+        }
+
+        .pick-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 107, 107, 0.4);
+        }
+
+        .pick-btn:active {
+            transform: translateY(1px);
+        }
+
+        .pick-btn:disabled {
+            background: #ced4da;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+
+        /* 애니메이션 효과 */
+        @keyframes pop {
+            0% { transform: scale(0.8); opacity: 0; }
+            80% { transform: scale(1.1); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* 모바일 대응 미디어 쿼리 */
+        @media (max-width: 375px) {
+            h1 { font-size: 1.5rem; }
+            .menu-text { font-size: 1.7rem; }
+            .menu-text.picked { font-size: 2rem; }
+            .pick-btn { font-size: 1.1rem; padding: 14px 30px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>오늘 뭐 먹지? 📋</h1>
+        <p class="subtitle">결정장애를 위한 한국인 최애 외식 메뉴 100</p>
+        
+        <div class="menu-display-box">
+            <div id="menuText" class="menu-text">버튼을 눌러주세요!</div>
+        </div>
+
+        <button id="pickBtn" class="pick-btn" onclick="getRandomMenu()">메뉴 추천받기</button>
+    </div>
+
+    <script>
+        // 한국인이 자주 먹는 외식 메뉴 100가지 배열
+        const menuList = [
+            // 한식 - 찌개/탕/국물 (18)
+            "김치찌개", "된장찌개", "부대찌개", "순두부찌개", "청국장", "동태찌개", "비지찌개",
+            "갈비탕", "설렁탕", "곰탕", "육개장", "내장탕", "해장국", "뼈다귀해장국", "순대국", 
+            "추어탕", "삼계탕", "닭볶음탕",
+            
+            // 한식 - 구이/볶음/족보 (17)
+            "제육볶음", "오징어볶음", "낙지볶음", "쭈꾸미볶음", "불고기", "뚝배기불고기", 
+            "삼겹살 구이", "돼지갈비 구이", "소갈비 구이", "차돌박이 구이", "족발", "보쌈", 
+            "곱창구이", "막창구이", "닭갈비", "찜닭", "아구찜",
+            
+            // 한식 - 밥/면/기타 (15)
+            "비빔밥", "돌솥비빔밥", "보리밥", "쌈밥", "간장게장 백반", "생선구이 백반", "가정식 백반",
+            "물냉면", "비빔냉면", "칼국수", "수제비", "잔치국수", "비빔국수", "콩국수", "떡국",
+            
+            // 분식/간식류 (10)
+            "떡볶이", "라볶이", "모듬튀김", "김밥", "순대", "라면", "돈까스", "치즈돈까스", 
+            "생선까스", "쫄면",
+            
+            // 중식 (12)
+            "짜장면", "간짜장", "짬뽕", "삼선짬뽕", "볶음밥", "잡채밥", "마파두부밥", 
+            "탕수육", "꿔바로우", "마라탕", "마라샹궈", "양꼬치",
+            
+            // 일식/아시안 (14)
+            "규동(소고기덮밥)", "가츠동(돈까스덮밥)", "사케동(연어덮밥)", "회덮밥", "초밥", 
+            "라멘", "우동", "소바(메밀국수)", "돈코츠라멘", "샤브샤브", "스키야키",
+            "쌀국수", "팟타이", "나시고랭",
+            
+            // 양식/패스트푸드 (14)
+            "후라이드 치킨", "양념 치킨", "간장 치킨", "피자", "치즈버거", "수제버거", 
+            "토마토 파스타", "크림 파스타", "오일 파스타", "로제 파스타", "리조또", 
+            "스테이크", "바베큐 립", "샌드위치"
+        ];
+
+        function getRandomMenu() {
+            const menuText = document.getElementById('menuText');
+            const pickBtn = document.getElementById('pickBtn');
+            
+            // 버튼 비활성화 (연타 방지)
+            pickBtn.disabled = true;
+            menuText.className = "menu-text rolling";
+
+            let shuffleCount = 0;
+            const totalShuffles = 15; // 롤링 애니메이션 횟수
+            
+            // 슬롯머신처럼 메뉴가 빠르게 바뀌는 효과
+            const roulette = setInterval(() => {
+                const randomIndex = Math.floor(Math.random() * menuList.length);
+                menuText.innerText = menuList[randomIndex];
+                shuffleCount++;
+
+                if (shuffleCount >= totalShuffles) {
+                    clearInterval(roulette);
+                    
+                    // 최종 메뉴 확정 및 팝 애니메이션 적용
+                    const finalIndex = Math.floor(Math.random() * menuList.length);
+                    menuText.innerText = menuList[finalIndex];
+                    menuText.className = "menu-text picked";
+                    
+                    // 버튼 재활성화
+                    pickBtn.disabled = false;
+                }
+            }, 70); // 0.07초마다 메뉴 변경
+        }
+    </script>
+</body>
+</html>
